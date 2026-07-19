@@ -21,6 +21,12 @@ MAX_URL = os.environ.get("MAX_URL", "https://platform-api2.max.ru/messages")
 TELEGRAM_CONTACT = os.environ["TELEGRAM_CONTACT"]
 MAX_CONTACT = os.environ["MAX_CONTACT"]
 
+ALLOWED_USER_IDS = {
+    int(user_id.strip())
+    for user_id in os.environ["ALLOWED_USER_IDS"].split(",")
+    if user_id.strip()
+}
+
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
@@ -53,6 +59,10 @@ async def send_to_max(text: str) -> None:
 @dp.message(F.chat.type == "private")
 async def forward_to_group(message: Message) -> None:
     """Получили сообщение в личке -> отправляем в тг, вацап и MAX."""
+    if message.from_user is None or message.from_user.id not in ALLOWED_USER_IDS:
+        await message.answer("Нет доступа.")
+        return
+
     if message.text:
         await bot.send_message(
             GROUP_CHAT_ID,
